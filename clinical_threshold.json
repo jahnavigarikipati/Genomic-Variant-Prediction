@@ -1,0 +1,5 @@
+{
+  "clinical_threshold": 0.3,
+  "pr_auc": 0.920521,
+  "roc_auc": 0.906343
+}

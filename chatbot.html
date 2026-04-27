@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Variant Classifier — GenomeGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:     #0b0f14;
+      --panel:  #111720;
+      --card:   #161d27;
+      --border: rgba(255,255,255,0.07);
+      --teal:   #2dd4bf;
+      --teal2:  #14b8a6;
+      --red:    #f87171;
+      --green:  #4ade80;
+      --gold:   #fbbf24;
+      --text:   #e2e8f0;
+      --muted:  #64748b;
+      --white:  #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: color 0.2s;
+    }
+
+    .back-btn:hover { color: var(--text); }
+
+    .topbar-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .topbar-title span { color: var(--teal); }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(45,212,191,0.1);
+      border: 1px solid rgba(45,212,191,0.2);
+      border-radius: 100px;
+      padding: 5px 14px;
+      font-size: 12px;
+      color: var(--teal);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--teal);
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 20px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .example-btn {
+      display: block;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      text-align: left;
+      cursor: pointer;
+      margin-bottom: 8px;
+      font-family: 'DM Sans', sans-serif;
+      line-height: 1.5;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .example-btn:hover {
+      background: rgba(45,212,191,0.08);
+      border-color: rgba(45,212,191,0.25);
+      color: var(--text);
+    }
+
+    .model-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .model-card-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .model-stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .model-stat:last-child { border-bottom: none; }
+
+    .model-stat-label { color: var(--muted); }
+
+    .model-stat-val {
+      color: var(--teal);
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+    }
+
+    .chat-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .msg {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      max-width: 920px;
+    }
+
+    .msg.user {
+      flex-direction: row-reverse;
+      margin-left: auto;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .avatar.bot {
+      background: rgba(45,212,191,0.15);
+      color: var(--teal);
+      border: 1px solid rgba(45,212,191,0.2);
+    }
+
+    .avatar.user {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .bubble {
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+
+    .bubble.bot {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+      color: var(--text);
+    }
+
+    .bubble.user {
+      background: rgba(45,212,191,0.12);
+      border: 1px solid rgba(45,212,191,0.2);
+      border-top-right-radius: 4px;
+      color: var(--text);
+      max-width: 560px;
+      white-space: pre-wrap;
+    }
+
+    .result { font-size: 13px; }
+
+    .feat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .feat-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .feat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .feat-val {
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    .verdict {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 15px;
+      margin: 12px 0 8px;
+      letter-spacing: 0.01em;
+    }
+
+    .verdict.benign {
+      background: rgba(74,222,128,0.08);
+      border: 1px solid rgba(74,222,128,0.25);
+      color: var(--green);
+    }
+
+    .verdict.pathogenic {
+      background: rgba(248,113,113,0.08);
+      border: 1px solid rgba(248,113,113,0.25);
+      color: var(--red);
+    }
+
+    .conf-wrap { margin-bottom: 12px; }
+
+    .conf-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .conf-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .fill-b { background: var(--green); }
+    .fill-p { background: var(--red); }
+
+    .section-block {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--white);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .section-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .next-steps {
+      margin-left: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .next-steps li {
+      margin-bottom: 6px;
+    }
+
+    .disclaimer {
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(226,232,240,0.7);
+      line-height: 1.6;
+    }
+
+    .typing {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 14px 18px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: blink 1.2s infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0%,80%,100% { opacity: 0.15; }
+      40% { opacity: 1; }
+    }
+
+    .input-area {
+      padding: 20px 32px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+
+    .input-box {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      transition: border-color 0.2s;
+    }
+
+    .input-box:focus-within {
+      border-color: rgba(45,212,191,0.4);
+    }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      resize: none;
+      height: 48px;
+      line-height: 1.6;
+    }
+
+    #user-input::placeholder { color: var(--muted); }
+
+    #send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      background: var(--teal);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    #send-btn:hover {
+      background: var(--teal2);
+      transform: scale(1.05);
+    }
+
+    #send-btn:disabled {
+      background: rgba(255,255,255,0.1);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .input-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    ul.guide-list {
+      margin: 8px 0 12px 18px;
+      padding-left: 0;
+    }
+
+    ul.guide-list li {
+      margin-bottom: 6px;
+    }
+
+    .guide-note {
+      display: block;
+      margin-top: 10px;
+      color: rgba(226,232,240,0.7);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .feat-grid { grid-template-columns: 1fr; }
+      #messages { padding: 20px; }
+      .input-area { padding: 16px 20px 20px; }
+      .topbar { padding: 14px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="/" class="back-btn">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      Back
+    </a>
+    <div style="width:1px; height:18px; background:var(--border);"></div>
+    <div class="topbar-title">Genome<span>Guard</span> — Variant Classifier</div>
+  </div>
+  <div class="status-pill"><span class="status-dot"></span> Model active</div>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Quick examples</div>
+      <button class="example-btn" onclick="fill(0)">Rare BRCA1 variant, CADD score 32, linked to breast cancer in ClinVar</button>
+      <button class="example-btn" onclick="fill(1)">Very common variant, frequency 0.45, low CADD score of 3, no disease links</button>
+      <button class="example-btn" onclick="fill(2)">Novel rare variant, ExAC frequency 0.000008, CADD 28, no disease databases</button>
+      <button class="example-btn" onclick="fill(3)">Moderate variant linked to cardiovascular disease name, CADD score 18</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Clinical decision policy</div>
+      <div class="model-card">
+        <div class="model-card-title">Recall-first screening</div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--muted);">
+          <div>This tool uses a lower pathogenic threshold to reduce the chance of missing harmful variants.</div>
+          <div style="font-size:11px; color:rgba(100,116,139,0.7)">
+            More cautious thresholding can increase false positives, but helps reduce false negatives.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Model details</div>
+      <div class="model-card">
+        <div class="model-card-title">XGBoost Classifier</div>
+        <div class="model-stat"><span class="model-stat-label">Threshold</span><span class="model-stat-val">0.30</span></div>
+        <div class="model-stat"><span class="model-stat-label">Features</span><span class="model-stat-val">8</span></div>
+        <div class="model-stat"><span class="model-stat-label">Dataset</span><span class="model-stat-val">ClinVar</span></div>
+        <div class="model-stat"><span class="model-stat-label">Positive class</span><span class="model-stat-val">Pathogenic</span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Key features used</div>
+      <div class="model-card">
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--muted);">
+          <div>AF_EXAC · AF_TGP · AF_ESP</div>
+          <div style="font-size:11px; color:rgba(100,116,139,0.7)">How rare or common the variant is</div>
+          <div style="margin-top:4px">CADD_PHRED · CADD_RAW</div>
+          <div style="font-size:11px; color:rgba(100,116,139,0.7)">How damaging the variant looks</div>
+          <div style="margin-top:4px">CLNVI · CLNDISDB · CLNDN</div>
+          <div style="font-size:11px; color:rgba(100,116,139,0.7)">Clinical and disease-related evidence</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-wrap">
+    <div id="messages">
+      <div class="msg bot">
+        <div class="avatar bot">🧬</div>
+        <div class="bubble bot">
+          <b>Welcome! 👋</b><br><br>
+
+          I help estimate whether a genetic variant is <b>Benign</b> or <b>Pathogenic</b> using a machine learning model.<br><br>
+
+          You can describe your variant in plain English. If there is not enough information, I will ask a short follow-up question.<br><br>
+
+          <b>Important:</b> this version uses a <b>recall-first clinical threshold</b>. That means it is designed to be more cautious about missing potentially pathogenic variants.<br><br>
+
+          <b>What information helps the model?</b><br>
+          <ul class="guide-list">
+            <li><b>AF_EXAC / AF_TGP / AF_ESP</b> → how rare or common the variant is</li>
+            <li><b>CLNVI</b> → whether ClinVar already mentions it</li>
+            <li><b>CLNDISDB</b> → whether disease databases link to it</li>
+            <li><b>CLNDN</b> → whether a disease name is associated with it</li>
+            <li><b>CADD_PHRED</b> → predicted damage score; higher is usually more concerning</li>
+            <li><b>CADD_RAW</b> → raw version of the damage score</li>
+          </ul>
+
+          <span class="guide-note">⚠ This tool gives a model-based estimate and is not a medical diagnosis.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="user-input" placeholder="Describe a genetic variant in plain English..."></textarea>
+        <button id="send-btn" onclick="sendMessage()">
+          <svg width="18" height="18" fill="none" stroke="#0b0f14" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M22 2L11 13"></path>
+            <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Press Enter to send · Shift + Enter for a new line</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const msgsEl = document.getElementById('messages');
+
+  function addMsg(role, content) {
+    const row = document.createElement('div');
+    row.className = `msg ${role}`;
+
+    const av = document.createElement('div');
+    av.className = `avatar ${role}`;
+    av.textContent = role === 'bot' ? '🧬' : 'You';
+
+    const bub = document.createElement('div');
+    bub.className = `bubble ${role}`;
+
+    if (typeof content === 'string') {
+      if (role === 'user') {
+        bub.textContent = content;
+      } else {
+        bub.innerHTML = content;
+      }
+    } else {
+      bub.appendChild(content);
+    }
+
+    row.appendChild(av);
+    row.appendChild(bub);
+    msgsEl.appendChild(row);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  function addTyping() {
+    const row = document.createElement('div');
+    row.className = 'msg bot';
+    row.id = 'typing';
+
+    const av = document.createElement('div');
+    av.className = 'avatar bot';
+    av.textContent = '🧬';
+
+    const bub = document.createElement('div');
+    bub.className = 'bubble bot typing';
+    bub.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+
+    row.appendChild(av);
+    row.appendChild(bub);
+    msgsEl.appendChild(row);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  const LABELS = {
+    AF_EXAC: 'ExAC freq',
+    AF_TGP: '1000G freq',
+    AF_ESP: 'ESP freq',
+    CLNVI: 'ClinVar prior',
+    CLNDISDB: 'Disease DB',
+    CLNDN: 'Disease name',
+    CADD_PHRED: 'CADD (0–99)',
+    CADD_RAW: 'CADD raw'
+  };
+
+  function fmtVal(k, v) {
+    if (['CLNVI', 'CLNDISDB', 'CLNDN'].includes(k)) return Number(v) === 1 ? 'Yes' : 'No';
+    if (['AF_EXAC', 'AF_TGP', 'AF_ESP'].includes(k)) return Number(v).toExponential(2);
+    return Number(v).toFixed(2);
+  }
+
+  function buildResult(data) {
+    const feat = data.features;
+    const pred = data.prediction;
+    const prob = Number(data.pathogenic_probability || 0);
+    const threshold = Number(data.decision_threshold || 0.30);
+    const isP = pred === 'PATHOGENIC';
+    const probPct = Math.round(prob * 100);
+    const thresholdPct = Math.round(threshold * 100);
+
+    const div = document.createElement('div');
+    div.className = 'result';
+
+    let gridHtml = '<div class="feat-grid">';
+    for (const [k, v] of Object.entries(feat)) {
+      gridHtml += `
+        <div class="feat-item">
+          <div class="feat-label">${LABELS[k]}</div>
+          <div class="feat-val">${fmtVal(k, v)}</div>
+        </div>
+      `;
+    }
+    gridHtml += '</div>';
+
+    let nextStepsHtml = '';
+    if (Array.isArray(data.next_steps) && data.next_steps.length > 0) {
+      nextStepsHtml = `
+        <div class="section-block">
+          <div class="section-title">Possible next steps</div>
+          <ul class="next-steps">
+            ${data.next_steps.map(step => `<li>${step}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    let explanationHtml = '';
+    if (data.explanation) {
+      explanationHtml = `
+        <div class="section-block">
+          <div class="section-title">Why the model predicted this</div>
+          <div class="section-text">${data.explanation}</div>
+        </div>
+      `;
+    }
+
+    let disclaimerHtml = '';
+    if (data.disclaimer) {
+      disclaimerHtml = `<div class="disclaimer">⚠ ${data.disclaimer}</div>`;
+    }
+
+    div.innerHTML = `
+      ${gridHtml}
+
+      <div class="verdict ${isP ? 'pathogenic' : 'benign'}">
+        <span style="font-size:18px">${isP ? '⚠' : '✓'}</span>
+        ${pred}
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">Decision summary</div>
+        <div class="section-text">
+          Pathogenic probability: <b>${probPct}%</b><br>
+          Decision threshold used: <b>${thresholdPct}%</b><br>
+          Operating mode: <b>Recall-first clinical screening</b>
+        </div>
+      </div>
+
+      <div class="conf-wrap">
+        <div class="conf-label">Pathogenic probability</div>
+        <div class="conf-bar">
+          <div class="conf-fill ${isP ? 'fill-p' : 'fill-b'}" style="width:${probPct}%"></div>
+        </div>
+      </div>
+
+      ${explanationHtml}
+      ${nextStepsHtml}
+      ${disclaimerHtml}
+    `;
+
+    return div;
+  }
+
+  async function resetSession() {
+    try {
+      await fetch('/reset-session', {
+        method: 'POST'
+      });
+    } catch (err) {
+      console.error('Could not reset session');
+    }
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('user-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    document.getElementById('send-btn').disabled = true;
+
+    addMsg('user', text);
+    addTyping();
+
+    try {
+      const res = await fetch('/chat-analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      const data = await res.json();
+      document.getElementById('typing')?.remove();
+
+      if (!res.ok || data.error || data.status === 'error') {
+        addMsg('bot', `⚠ Server error: <code>${data.error || data.message || 'Unknown error'}</code>`);
+      } else if (data.status === 'need_more_info') {
+        addMsg('bot', data.follow_up_question);
+      } else if (data.status === 'predicted') {
+        addMsg('bot', buildResult(data));
+      } else {
+        addMsg('bot', '⚠ Unexpected response from backend.');
+      }
+    } catch (err) {
+      document.getElementById('typing')?.remove();
+      addMsg('bot', '⚠ Could not reach the backend. Make sure <code>python app.py</code> is running.');
+    }
+
+    document.getElementById('send-btn').disabled = false;
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  document.getElementById('user-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  const EXAMPLES = [
+    "Rare BRCA1 variant, CADD score 32, linked to breast cancer in ClinVar",
+    "Very common variant, frequency 0.45, low CADD score of 3, no disease links",
+    "Novel rare variant, ExAC frequency 0.000008, CADD 28, no disease databases",
+    "Moderate variant linked to cardiovascular disease name, CADD score 18"
+  ];
+
+  function fill(i) {
+    document.getElementById('user-input').value = EXAMPLES[i];
+    document.getElementById('user-input').focus();
+  }
+
+  window.onload = async () => {
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    await resetSession();
+  };
+</script>
+
+</body>
+</html>

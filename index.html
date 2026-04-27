@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GenomeGuard — Genomic Variant Classifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink:    #0e1117;
+      --paper:  #f5f2ec;
+      --cream:  #ede9df;
+      --teal:   #1a6b5e;
+      --teal2:  #23917f;
+      --gold:   #c8973a;
+      --muted:  #6b6659;
+      --white:  #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 48px;
+      background: rgba(245,242,236,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(14,17,23,0.08);
+    }
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; font-weight: 700;
+      color: var(--ink); letter-spacing: -0.5px;
+    }
+    .nav-logo span { color: var(--teal); }
+    .nav-links { display: flex; gap: 36px; }
+    .nav-links a {
+      font-size: 14px; color: var(--muted); text-decoration: none;
+      letter-spacing: 0.02em; transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 120px 48px 80px;
+      position: relative; overflow: hidden;
+      text-align: center;
+    }
+
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 50%, rgba(26,107,94,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 80% 30%, rgba(200,151,58,0.08) 0%, transparent 70%);
+    }
+
+    .dna-left, .dna-right {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      opacity: 0.12; z-index: 0;
+    }
+    .dna-left  { left: -40px; }
+    .dna-right { right: -40px; transform: translateY(-50%) scaleX(-1); }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--cream); border: 1px solid rgba(14,17,23,0.12);
+      border-radius: 100px; padding: 6px 18px;
+      font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--teal); font-weight: 500; margin-bottom: 32px;
+      position: relative; z-index: 1;
+      animation: fadeUp 0.8s ease both;
+    }
+    .tag-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--teal);
+      animation: pulse 2s ease infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(48px, 7vw, 88px);
+      font-weight: 900; line-height: 1.0;
+      letter-spacing: -2px; color: var(--ink);
+      position: relative; z-index: 1;
+      animation: fadeUp 0.8s 0.1s ease both;
+    }
+    .hero h1 em {
+      font-style: italic; color: var(--teal);
+    }
+
+    .hero-sub {
+      max-width: 560px; margin: 28px auto 0;
+      font-size: 18px; line-height: 1.7; color: var(--muted);
+      font-weight: 300; position: relative; z-index: 1;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+
+    .hero-cta {
+      display: flex; gap: 16px; justify-content: center;
+      margin-top: 48px; position: relative; z-index: 1;
+      animation: fadeUp 0.8s 0.3s ease both;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--teal); color: var(--white);
+      padding: 16px 32px; border-radius: 100px;
+      font-size: 15px; font-weight: 500; text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-primary:hover { background: var(--teal2); transform: translateY(-2px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; color: var(--ink);
+      padding: 16px 32px; border-radius: 100px;
+      font-size: 15px; font-weight: 500; text-decoration: none;
+      border: 1.5px solid rgba(14,17,23,0.18);
+      transition: border-color 0.2s, transform 0.15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-secondary:hover { border-color: var(--ink); transform: translateY(-2px); }
+
+    .hero-stats {
+      display: flex; gap: 48px; justify-content: center;
+      margin-top: 72px; position: relative; z-index: 1;
+      animation: fadeUp 0.8s 0.4s ease both;
+      flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 36px; font-weight: 700; color: var(--ink);
+      line-height: 1;
+    }
+    .stat-label { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .divider {
+      width: 100%; height: 1px;
+      background: linear-gradient(to right, transparent, rgba(14,17,23,0.12), transparent);
+      margin: 0 auto;
+    }
+
+    section { padding: 100px 48px; max-width: 1100px; margin: 0 auto; }
+    .section-label {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--teal); font-weight: 500; margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(32px, 4vw, 52px); font-weight: 700;
+      line-height: 1.15; letter-spacing: -1px; color: var(--ink);
+      margin-bottom: 24px;
+    }
+    .section-body {
+      font-size: 17px; line-height: 1.8; color: var(--muted);
+      max-width: 680px; font-weight: 300;
+    }
+
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 48px; margin-top: 64px; align-items: start;
+    }
+    .about-cards { display: flex; flex-direction: column; gap: 16px; }
+    .about-card {
+      background: var(--white); border: 1px solid rgba(14,17,23,0.08);
+      border-radius: 16px; padding: 24px 28px;
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .about-card:hover { box-shadow: 0 8px 32px rgba(14,17,23,0.08); transform: translateY(-2px); }
+    .card-icon { font-size: 24px; margin-bottom: 12px; }
+    .card-title { font-size: 15px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
+    .card-desc  { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+    .inspiration-wrap {
+      background: var(--ink); color: var(--white);
+      border-radius: 24px; padding: 72px 64px;
+      margin-top: 0; position: relative; overflow: hidden;
+    }
+    .inspiration-wrap::before {
+      content: '';
+      position: absolute; top: -80px; right: -80px;
+      width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(26,107,94,0.3) 0%, transparent 70%);
+    }
+    .inspiration-wrap .section-label { color: var(--gold); }
+    .inspiration-wrap .section-title { color: var(--white); }
+    .inspiration-wrap .section-body  { color: rgba(255,255,255,0.65); max-width: 100%; }
+    .quotes-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 24px; margin-top: 48px;
+    }
+    .quote-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 28px;
+    }
+    .quote-text {
+      font-size: 15px; line-height: 1.7;
+      color: rgba(255,255,255,0.8); font-weight: 300;
+      font-style: italic;
+    }
+    .quote-author {
+      margin-top: 16px; font-size: 13px; color: var(--gold);
+      font-weight: 500;
+    }
+
+    .team-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px; margin-top: 56px;
+    }
+    .team-card {
+      background: var(--white); border: 1px solid rgba(14,17,23,0.08);
+      border-radius: 20px; padding: 36px 28px; text-align: center;
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .team-card:hover { box-shadow: 0 12px 40px rgba(14,17,23,0.1); transform: translateY(-4px); }
+    .team-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--cream); margin: 0 auto 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 28px; font-weight: 700; color: var(--teal);
+      border: 2px solid rgba(26,107,94,0.2);
+    }
+    .team-name {
+      font-size: 16px; font-weight: 500; color: var(--ink); margin-bottom: 6px;
+    }
+    .team-role { font-size: 13px; color: var(--teal); margin-bottom: 12px; }
+    .team-bio  { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .cta-section {
+      text-align: center; padding: 100px 48px;
+      max-width: 800px; margin: 0 auto;
+    }
+    .cta-section .section-title { margin-bottom: 16px; }
+    .cta-section .section-body  { margin: 0 auto 48px; }
+
+    footer {
+      border-top: 1px solid rgba(14,17,23,0.08);
+      padding: 32px 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; color: var(--muted);
+    }
+    .footer-logo {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700; color: var(--ink); font-size: 18px;
+    }
+    .footer-logo span { color: var(--teal); }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      section { padding: 64px 24px; }
+      .about-grid  { grid-template-columns: 1fr; }
+      .quotes-grid { grid-template-columns: 1fr; }
+      .team-grid   { grid-template-columns: 1fr; }
+      .inspiration-wrap { padding: 48px 32px; }
+      footer { flex-direction: column; gap: 12px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Genome<span>Guard</span></div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#inspiration">Inspiration</a>
+    <a href="#team">Team</a>
+    <a href="/chat">Try the Tool</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-bg"></div>
+
+  <svg class="dna-left" width="120" height="500" viewBox="0 0 120 500">
+    <g stroke="#1a6b5e" stroke-width="2" fill="none">
+      <path d="M60 0 Q90 50 60 100 Q30 150 60 200 Q90 250 60 300 Q30 350 60 400 Q90 450 60 500"/>
+      <path d="M60 0 Q30 50 60 100 Q90 150 60 200 Q30 250 60 300 Q90 350 60 400 Q30 450 60 500"/>
+      <line x1="38" y1="50"  x2="82" y2="50"  stroke-width="1.5"/>
+      <line x1="15" y1="100" x2="105" y2="100" stroke-width="1.5"/>
+      <line x1="38" y1="150" x2="82" y2="150" stroke-width="1.5"/>
+      <line x1="15" y1="200" x2="105" y2="200" stroke-width="1.5"/>
+      <line x1="38" y1="250" x2="82" y2="250" stroke-width="1.5"/>
+      <line x1="15" y1="300" x2="105" y2="300" stroke-width="1.5"/>
+      <line x1="38" y1="350" x2="82" y2="350" stroke-width="1.5"/>
+      <line x1="15" y1="400" x2="105" y2="400" stroke-width="1.5"/>
+      <line x1="38" y1="450" x2="82" y2="450" stroke-width="1.5"/>
+    </g>
+  </svg>
+
+  <svg class="dna-right" width="120" height="500" viewBox="0 0 120 500">
+    <g stroke="#1a6b5e" stroke-width="2" fill="none">
+      <path d="M60 0 Q90 50 60 100 Q30 150 60 200 Q90 250 60 300 Q30 350 60 400 Q90 450 60 500"/>
+      <path d="M60 0 Q30 50 60 100 Q90 150 60 200 Q30 250 60 300 Q90 350 60 400 Q30 450 60 500"/>
+      <line x1="38" y1="50"  x2="82" y2="50"  stroke-width="1.5"/>
+      <line x1="15" y1="100" x2="105" y2="100" stroke-width="1.5"/>
+      <line x1="38" y1="150" x2="82" y2="150" stroke-width="1.5"/>
+      <line x1="15" y1="200" x2="105" y2="200" stroke-width="1.5"/>
+      <line x1="38" y1="250" x2="82" y2="250" stroke-width="1.5"/>
+      <line x1="15" y1="300" x2="105" y2="300" stroke-width="1.5"/>
+      <line x1="38" y1="350" x2="82" y2="350" stroke-width="1.5"/>
+      <line x1="15" y1="400" x2="105" y2="400" stroke-width="1.5"/>
+      <line x1="38" y1="450" x2="82" y2="450" stroke-width="1.5"/>
+    </g>
+  </svg>
+
+  <div class="hero-tag"><span class="tag-dot"></span> Machine Learning · Healthcare</div>
+  <h1>Making genetics<br><em>understandable</em><br>for everyone.</h1>
+  <p class="hero-sub">
+    We built an AI tool that reads a plain-English description of a genetic variant
+    and tells you — in seconds — whether it's likely harmful or harmless.
+  </p>
+  <div class="hero-cta">
+    <a href="/chat" class="btn-primary">
+      Try the Classifier
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </a>
+    <a href="#about" class="btn-secondary">Learn how it works</a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">97K+</div><div class="stat-label">Genetic variants trained on</div></div>
+    <div class="stat"><div class="stat-num">82%</div><div class="stat-label">Classification accuracy</div></div>
+    <div class="stat"><div class="stat-num">0.91</div><div class="stat-label">ROC-AUC score</div></div>
+    <div class="stat"><div class="stat-num">8</div><div class="stat-label">Key features used</div></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<section id="about">
+  <div class="about-grid">
+    <div class="about-text">
+      <div class="section-label">What we built</div>
+      <h2 class="section-title">A smarter way to read your DNA.</h2>
+      <p class="section-body">
+        When a doctor sequences someone's DNA, they often find thousands of tiny differences called <strong>genetic variants</strong>.
+        The big challenge is figuring out which ones actually cause disease — and which are completely harmless.
+        <br><br>
+        Right now, this process is slow, manual, and expensive. Experts have to review each variant one by one.
+        We built a machine learning model trained on nearly 100,000 real variants from ClinVar — the world's largest
+        public database of genetic variants — to automate this classification instantly.
+        <br><br>
+        You describe the variant. Our model predicts whether it's <strong>Benign</strong> (harmless) or <strong>Pathogenic</strong> (disease-causing).
+      </p>
+    </div>
+    <div class="about-cards">
+      <div class="about-card">
+        <div class="card-icon">🧬</div>
+        <div class="card-title">Trained on real clinical data</div>
+        <div class="card-desc">We used ClinVar — a public database maintained by the NIH — with 97,508 real genetic variants after balancing the dataset.</div>
+      </div>
+      <div class="about-card">
+        <div class="card-icon">⚙️</div>
+        <div class="card-title">Powered by XGBoost</div>
+        <div class="card-desc">Our final model learns from population frequencies, disease database links, and CADD scores to predict variant impact.</div>
+      </div>
+      <div class="about-card">
+        <div class="card-icon">💬</div>
+        <div class="card-title">Plain-English interface</div>
+        <div class="card-desc">Instead of requiring genomic notation, the tool reads a natural language description and maps it into the features the model needs.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="inspiration">
+  <div class="inspiration-wrap">
+    <div class="section-label">Inspiration</div>
+    <h2 class="section-title">Why this matters.</h2>
+    <p class="section-body">
+      Genetic testing is becoming more common, but interpreting results still depends on scarce expert time.
+      We wanted to build something that makes variant classification faster, clearer, and easier to understand.
+    </p>
+
+    <div class="quotes-grid">
+      <div class="quote-card">
+        <div class="quote-text">“A single variant can take significant manual effort to interpret. Smarter tools can help experts focus where it matters most.”</div>
+        <div class="quote-author">Clinical interpretation challenge</div>
+      </div>
+      <div class="quote-card">
+        <div class="quote-text">“Healthcare AI should not only be accurate — it should also be understandable to the people using it.”</div>
+        <div class="quote-author">Design principle</div>
+      </div>
+      <div class="quote-card">
+        <div class="quote-text">“Our goal was to bridge machine learning and accessibility: real predictions, explained in simple terms.”</div>
+        <div class="quote-author">Project vision</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="team">
+  <div class="section-label">Team</div>
+  <h2 class="section-title">Who built GenomeGuard.</h2>
+  <p class="section-body">
+    This project was built as a collaborative effort combining data preparation, model development, interface design, and result interpretation.
+  </p>
+
+  <div class="team-grid">
+    <div class="team-card">
+      <div class="team-avatar">J</div>
+      <div class="team-name">Jahnavi Garikipati</div>
+      <div class="team-role">Data Preparation & Modeling</div>
+      <div class="team-bio">Built the Random Forest baseline and helped design the final XGBoost model.</div>
+    </div>
+    <div class="team-card">
+      <div class="team-avatar">P</div>
+      <div class="team-name">Pranavi Yalavarthi</div>
+      <div class="team-role">Modeling & Interface</div>
+      <div class="team-bio">Drove the XGBoost feature selection and hyperparameter tuning. Built the chatbot interface that connects plain-English descriptions to the ML model.</div>
+    </div>
+    <div class="team-card">
+      <div class="team-avatar">M</div>
+      <div class="team-name">Maatheswaran Kannan</div>
+      <div class="team-role">Analysis & Visualization</div>
+      <div class="team-bio">Designed the EDA visualizations — violin plots, heatmaps, and feature importance charts — and helped interpret what the model was actually learning.</div>
+    </div>
+  </div>
+  <p style="text-align:center; margin-top:32px; font-size:14px; color:var(--muted)">
+    Supervised by <strong style="color:var(--ink)">Dr. Alex Jon Dillhoff</strong>
+  </p>
+</section>
+
+<div class="divider"></div>
+
+<div class="cta-section">
+  <div class="section-label" style="text-align:center">Try it yourself</div>
+  <h2 class="section-title">See it in action.</h2>
+  <p class="section-body" style="text-align:center">
+    Describe a genetic variant in plain English and get a real prediction from our trained model — no technical knowledge needed.
+  </p>
+  <a href="/chat" class="btn-primary" style="margin: 0 auto; display:inline-flex;">
+    Open the Classifier
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  </a>
+</div>
+
+<footer>
+  <div class="footer-logo">Genome<span>Guard</span></div>
+  <div>Built with ClinVar data · XGBoost · Flask · Spring 2026</div>
+</footer>
+
+</body>
+</html>
